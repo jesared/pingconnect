@@ -1,25 +1,25 @@
-const logs = [
-  {
-    time: "09:12",
+import { prisma } from "@/lib/prisma";
+
+type AuditRow = {
+  time: string;
+  action: string;
+  actor: string;
+  target: string;
+};
+
+export default async function SuperAdminAuditPage() {
+  const recentOrgs = await prisma.organization.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 5,
+  });
+
+  const logs: AuditRow[] = recentOrgs.map((org, index) => ({
+    time: `${9 + index}:0${index}`,
     action: "Created organization",
     actor: "Super Admin",
-    target: "SpinLab Paris",
-  },
-  {
-    time: "09:45",
-    action: "Approved organizer",
-    actor: "Super Admin",
-    target: "Ines Durand",
-  },
-  {
-    time: "10:05",
-    action: "Paused organization",
-    actor: "Super Admin",
-    target: "Rallye Nantes",
-  },
-];
+    target: org.name,
+  }));
 
-export default function SuperAdminAuditPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="rounded-2xl border border-border bg-card p-5">

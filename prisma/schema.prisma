@@ -18,16 +18,57 @@ enum Role {
   USER
 }
 
+enum AccessStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum OrganizationPlan {
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  PAUSED
+  SUSPENDED
+}
+
 model Organization {
-  id        String   @id @default(cuid())
+  id        String              @id @default(cuid())
   name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  plan      OrganizationPlan    @default(STARTER)
+  status    OrganizationStatus  @default(ACTIVE)
+  mrrCents  Int                 @default(0)
+  seatLimit Int                 @default(50)
+  eventLimit Int                @default(10)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
 
   users  User[]
   events Event[]
+  logs   OrganizationLog[]
 
   @@index([name])
+}
+
+enum LogType {
+  INFO
+  BILLING
+  SECURITY
+}
+
+model OrganizationLog {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  type           LogType       @default(INFO)
+  message        String
+  createdAt      DateTime      @default(now())
+
+  @@index([organizationId, createdAt])
 }
 
 model User {
@@ -35,6 +76,7 @@ model User {
   email           String        @unique
   name            String?
   role            Role          @default(USER)
+  accessStatus    AccessStatus  @default(PENDING)
   organizationId  String?
   organization    Organization? @relation(fields: [organizationId], references: [id])
   createdAt       DateTime      @default(now())
@@ -49,6 +91,7 @@ model Event {
   name           String
   organizationId String
   organization   Organization  @relation(fields: [organizationId], references: [id])
+  participants   Int           @default(0)
   startsAt       DateTime?
   endsAt         DateTime?
   createdAt      DateTime      @default(now())

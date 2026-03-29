@@ -1,3 +1,5 @@
+import { prisma } from "@/lib/prisma";
+
 const metrics = [
   { label: "Organizations", value: "42" },
   { label: "Active organizers", value: "128" },
@@ -18,11 +20,24 @@ const activity = [
   { time: "10:05", item: "50 new users synced" },
 ];
 
-export default function SuperAdminDashboardPage() {
+export default async function SuperAdminDashboardPage() {
+  const [orgCount, userCount, eventCount] = await Promise.all([
+    prisma.organization.count(),
+    prisma.user.count(),
+    prisma.event.count(),
+  ]);
+
+  const computedMetrics = [
+    { label: "Organizations", value: String(orgCount) },
+    { label: "Active organizers", value: "128" },
+    { label: "Live events", value: String(eventCount) },
+    { label: "Total users", value: String(userCount) },
+  ];
+
   return (
     <div className="flex flex-col gap-6">
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((metric) => (
+        {computedMetrics.map((metric) => (
           <div
             key={metric.label}
             className="rounded-2xl border border-border bg-card p-4"

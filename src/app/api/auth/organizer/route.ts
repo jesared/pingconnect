@@ -8,19 +8,42 @@ export async function POST() {
   const orgName = "SpinLab Paris";
   const email = "organizer@pingconnect.dev";
 
-  const organization = await prisma.organization.upsert({
+  const existingOrg = await prisma.organization.findFirst({
     where: { name: orgName },
-    update: {},
-    create: { name: orgName },
   });
+  const organization =
+    existingOrg ??
+    (await prisma.organization.create({
+      data: {
+        name: orgName,
+        plan: "PRO",
+        status: "ACTIVE",
+        mrrCents: 24900,
+        seatLimit: 50,
+        eventLimit: 10,
+      },
+    }));
 
   const user = await prisma.user.upsert({
     where: { email },
-    update: { role: "ORGANIZER", organizationId: organization.id },
+    update: {
+      role: "ORGANIZER",
+      organizationId: organization.id,
+      accessStatus: "APPROVED",
+    },
     create: {
       email,
       role: "ORGANIZER",
       organizationId: organization.id,
+      accessStatus: "APPROVED",
+    },
+  });
+
+  await prisma.organizationLog.create({
+    data: {
+      organizationId: organization.id,
+      type: "BILLING",
+      message: "Organizer access approved",
     },
   });
 

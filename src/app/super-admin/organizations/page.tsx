@@ -1,11 +1,31 @@
-const organizations = [
-  { name: "SpinLab Paris", plan: "Pro", status: "Active", events: 6 },
-  { name: "Smash Lille", plan: "Starter", status: "Active", events: 2 },
-  { name: "TopSpin Lyon", plan: "Pro", status: "Active", events: 4 },
-  { name: "Rallye Nantes", plan: "Paused", status: "Paused", events: 1 },
-];
+import { prisma } from "@/lib/prisma";
 
-export default function SuperAdminOrganizationsPage() {
+type OrgRow = {
+  id: string;
+  name: string;
+  plan: string;
+  status: string;
+  events: number;
+};
+
+export default async function SuperAdminOrganizationsPage() {
+  const organizations = await prisma.organization.findMany({
+    include: {
+      _count: {
+        select: { events: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const rows: OrgRow[] = organizations.map((org) => ({
+    id: org.id,
+    name: org.name,
+    plan: org.plan,
+    status: org.status,
+    events: org._count.events,
+  }));
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
@@ -43,7 +63,7 @@ export default function SuperAdminOrganizationsPage() {
             </tr>
           </thead>
           <tbody>
-            {organizations.map((org) => (
+            {rows.map((org) => (
               <tr
                 key={org.name}
                 className="border-t border-border hover:bg-muted/60"
@@ -51,15 +71,30 @@ export default function SuperAdminOrganizationsPage() {
                 <td className="px-4 py-3 font-semibold">{org.name}</td>
                 <td className="px-4 py-3 text-muted-foreground">{org.plan}</td>
                 <td className="px-4 py-3">
-                  <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
+                  <span
+                    className={[
+                      "rounded-full px-3 py-1 text-xs font-semibold",
+                      org.status === "ACTIVE" &&
+                        "bg-emerald-500/15 text-emerald-300",
+                      org.status === "PAUSED" &&
+                        "bg-amber-500/15 text-amber-300",
+                      org.status === "SUSPENDED" &&
+                        "bg-rose-500/15 text-rose-300",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
                     {org.status}
                   </span>
                 </td>
                 <td className="px-4 py-3">{org.events}</td>
                 <td className="px-4 py-3">
-                  <button className="rounded-2xl border border-border bg-card px-3 py-2 text-xs font-semibold">
+                  <a
+                    href={`/super-admin/organizations/${org.id}`}
+                    className="rounded-2xl border border-border bg-card px-3 py-2 text-xs font-semibold"
+                  >
                     Manage
-                  </button>
+                  </a>
                 </td>
               </tr>
             ))}

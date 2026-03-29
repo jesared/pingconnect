@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { jwtVerify } from "jose";
 
 export type Role = "SUPER_ADMIN" | "ORGANIZER" | "USER";
@@ -34,7 +34,19 @@ export async function verifyToken(token: string): Promise<SessionUser | null> {
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
-  const token = cookies().get("pc_session")?.value;
+  const cookieStore = cookies();
+  let token: string | undefined;
+
+  if (cookieStore && typeof cookieStore.get === "function") {
+    token = cookieStore.get("pc_session")?.value;
+  } else {
+    const raw = headers().get("cookie");
+    token = raw
+      ?.split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith("pc_session="))
+      ?.split("=")[1];
+  }
   if (!token) return null;
   return verifyToken(token);
 }
