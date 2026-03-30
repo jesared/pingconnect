@@ -1,38 +1,19 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
-import { getSessionUserFromRequest } from "@/lib/auth-edge";
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+const isProtectedRoute = createRouteMatcher([
+  "/admin(.*)",
+  "/super-admin(.*)",
+]);
 
-  if (pathname.startsWith("/admin")) {
-    const user = await getSessionUserFromRequest(request);
-    if (!user) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
-    const isOrganizer = user.role === "ORGANIZER";
-    const isSuperAdmin = user.role === "SUPER_ADMIN";
-    if (!isOrganizer && !isSuperAdmin) {
-      return new NextResponse("Forbidden", { status: 403 });
-    }
-    if (isOrganizer && !user.organizationId) {
-      return new NextResponse("Forbidden", { status: 403 });
-    }
+export default clerkMiddleware((auth, req) => {
+  if (isProtectedRoute(req)) {
+    auth.protect({ unauthenticatedUrl: "/sign-in" });
   }
-
-  if (pathname.startsWith("/super-admin")) {
-    const user = await getSessionUserFromRequest(request);
-    if (!user) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
-    if (user.role !== "SUPER_ADMIN") {
-      return new NextResponse("Forbidden", { status: 403 });
-    }
-  }
-
-  return NextResponse.next();
-}
+});
 
 export const config = {
-  matcher: ["/admin/:path*", "/super-admin/:path*"],
+  matcher: [
+    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    "/(api|trpc)(.*)",
+  ],
 };
